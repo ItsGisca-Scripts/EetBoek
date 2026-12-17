@@ -2,6 +2,13 @@
 
 De app gebruikt Vercel voor de website en API en Supabase voor de dagboekopslag. Dagboekdagen worden per gebruikerscode gescheiden opgeslagen. De Supabase service-role sleutel blijft uitsluitend op Vercel.
 
+## Aanpassingen in deze sessie
+
+- De app opent via VS Code Live Server op `localhost` of `127.0.0.1` direct in testmodus, zonder inlogscherm.
+- De testmodus bevat voorbeeldgebruikers en voorbeeldveranderingen. Je kunt tijdelijke testgebruikers aanmaken en een testverandering publiceren; dit opent de in-app melding om die te testen.
+- Onder **Profiel en informatie → Account** zie je in zowel de testomgeving als de webversie de accountnaam en het aantal opgeslagen dagen. Testgegevens blijven alleen in het geheugen.
+- Naam wijzigen is voorlopig uitgeschakeld. De accountnaam blijft zichtbaar.
+
 ## Eenmalige installatie
 
 1. Maak een Supabase-project aan.
@@ -40,11 +47,11 @@ npx vercel --prod
 
 ## Lokaal testen in VS Code
 
-Start **Live Server** op `localhost` of `127.0.0.1`. Het inlogscherm blijft beschikbaar; vul daar een willekeurige code in om de app lokaal te openen. De API, browseropslag en service worker worden niet gebruikt. Ingevoerde gegevens blijven alleen in het geheugen en verdwijnen zodra je teruggaat naar het inlogscherm, de pagina vernieuwt of sluit. Het dagoverzicht exporteren is in deze modus uitgeschakeld.
+Start **Live Server** op `localhost` of `127.0.0.1`. De app opent lokaal direct in testmodus, zonder inloggen. Onder **Profiel en informatie** zie je het actieve testaccount en hoeveel dagen testgegevens er tijdelijk zijn, plus voorbeeldgebruikers en een voorbeeldverandering. Je kunt testgebruikers aanmaken en een verandering publiceren; publiceren opent direct de melding in de app. Dit zijn alleen lokale simulaties en worden niet opgeslagen. Namen wijzigen is tijdelijk uitgeschakeld. Vernieuw de pagina om de nieuwste wijzigingen te zien; alle testgegevens verdwijnen dan. De API, browseropslag en service worker worden niet gebruikt. Het dagoverzicht exporteren is in deze modus uitgeschakeld.
 
 ## Gebruikers en gegevens
 
-Log in met `ADMIN_CODE` om gebruikers te beheren. Maak per gebruiker een code aan en deel die veilig; de volledige code wordt na aanmaak maar één keer getoond. De gebruiker logt in met alleen die code. De sessie blijft op het apparaat bewaard totdat de gebruiker uitlogt of de beheerder de toegang intrekt. Wijzig `ADMIN_CODE` om bestaande beheerderssessies ongeldig te maken. Gebruikers zien alleen hun eigen dagboek.
+Log in met `ADMIN_CODE` om gebruikers te beheren. Maak per gebruiker een code aan en deel die veilig; de volledige code wordt na aanmaak maar één keer getoond. De gebruiker logt in met alleen die code. In **Profiel en informatie → Account** ziet een gebruiker de accountnaam en het aantal opgeslagen dagen. Namen wijzigen is tijdelijk uitgeschakeld. De sessie blijft op het apparaat bewaard totdat de gebruiker uitlogt of de beheerder de toegang intrekt. Wijzig `ADMIN_CODE` om bestaande beheerderssessies ongeldig te maken. Gebruikers zien alleen hun eigen dagboek.
 
 Wijzigingen worden na een korte typ-pauze automatisch naar Supabase verzonden. Een foutmelding verschijnt als opslaan niet lukt. Voor een ander apparaat log je in met dezelfde gebruikerscode. Import en export van JSON-bestanden is verwijderd; het dagoverzicht voor je diëtist en opslaan daarvan als afbeelding zijn nog beschikbaar. Oude browseropslag wordt niet automatisch overgezet.
 

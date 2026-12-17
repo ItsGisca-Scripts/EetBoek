@@ -694,6 +694,49 @@ h1 span {
     gap: 8px;
 }
 
+.account-summary {
+    margin-top: 20px;
+    padding: 16px;
+}
+
+.account-summary h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+}
+
+.account-summary dl {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+}
+
+.account-summary dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+}
+
+.account-summary dl > div:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.account-summary dl > div[hidden] {
+    display: none;
+}
+
+.account-summary dt {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.account-summary dd {
+    margin: 0;
+    font-size: 13px;
+}
+
 .change-log-section {
     margin-top: 24px;
     border-top: 1px solid var(--line);

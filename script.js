@@ -46,8 +46,11 @@ const newChangesDialog = document.getElementById('new-changes-dialog');
 const newChangesList = document.getElementById('new-changes-list');
 const newChangesStatus = document.getElementById('new-changes-status');
 const acknowledgeChangesButton = document.getElementById('acknowledge-changes-button');
+const accountDisplayName = document.getElementById('account-display-name');
+const accountDayCount = document.getElementById('account-day-count');
 const generatedCodePanel = document.getElementById('generated-code-panel');
 const generatedUserCode = document.getElementById('generated-user-code');
+const accountStorageRow = document.getElementById('account-storage-row');
 const pageTabs = Array.from(document.querySelectorAll('.page-tab'));
 const pagePanels = Array.from(document.querySelectorAll('.tab-panel'));
 document.querySelectorAll('.ios-install-guide').forEach(guide => {
@@ -59,18 +62,36 @@ let appStarted = false;
 let savedDays = {};
 let sessionToken = '';
 let sessionRole = '';
+let currentAccountName = '';
 let pendingSaveTimer = null;
 let pendingSave = null;
 let saveQueue = Promise.resolve();
 let saveRevision = 0;
 let saveError = null;
-let changeLog = [];
+let changeLog = isTestEnvironment ? [{
+    id: 'test-change-1',
+    title: 'Voorbeeldverandering',
+    message: 'Dit is een tijdelijke voorbeeldupdate om de lijst met veranderingen te testen.',
+    created_at: new Date().toISOString(),
+    revision: 1,
+    seen: true
+}] : [];
 let unreadChanges = [];
 let editingChangeId = '';
+let testUsers = isTestEnvironment ? [
+    { id: 'test-user-1', name: 'Voorbeeldgebruiker' },
+    { id: 'test-user-2', name: 'Testgebruiker 2' }
+] : [];
+let nextTestUserNumber = testUsers.length + 1;
+let nextTestChangeNumber = 2;
 
 function setLoginLoading(loading) {
     loginLoading.hidden = !loading;
     authForm.querySelector('button[type="submit"]').disabled = loading;
+}
+
+function updateAccountSummary() {
+    accountDayCount.textContent = String(Object.keys(savedDays).length);
 }
 
 function localDateString(date) {
@@ -96,6 +117,7 @@ function activatePageTab(tab) {
     pagePanels.forEach(panel => {
         panel.hidden = panel.id !== activePanelId;
     });
+    if (activePanelId === 'reminders-page') updateAccountSummary();
 }
 
 function escapeHtml(value) {
@@ -442,6 +464,36 @@ async function createDay() {
     }
 }
 
+async function resetDay() {
+    const date = activeDate || dateInput.value;
+    if (!isValidDate(date)) return;
+
+    const confirmed = window.confirm(
+        `Weet je zeker dat je ${formatDate(date)} wil resetten?`
+    );
+    if(!confirmed) return;
+
+    try {
+        window.clearTimeout(pendingSaveTimer);
+        pendingSaveTimer = null;
+        pendingSave = null;
+
+        activeDate = date;
+        activeDay = blankDay();
+        savedDays[date] = activeDay;
+        render();
+        refreshHistory();
+
+        saveStatus.textContent = 'Dag word gereset...';
+        saveStatus.title = '';
+        await queueSave(date, activeDay);
+    } catch (error) {
+        saveStatus.textContent = 'Dag resetten mislukt';
+        saveStatus.title = error.message;
+        console.error('Eetdaboek kon niet worden gereset.');
+    }
+}
+
 function plainTextOverview() {
     const filledMeals = moments.filter(moment => {
         const meal = activeDay.meals[moment.id];
@@ -552,6 +604,7 @@ historySelect.addEventListener('change', () => {
     loadDay(historySelect.value);
 });
 document.getElementById('new-day-button').addEventListener('click', createDay);
+document.getElementById('reset-day-button').addEventListener('click', resetDay);
 document.getElementById('copy-button').addEventListener('click', copyOverview);
 document.getElementById('copy-again-button').addEventListener('click', copyOverview);
 document.getElementById('close-copy-button').addEventListener('click', () => {
@@ -681,6 +734,15 @@ async function loadAdminUsers() {
     });
 }
 
+function renderTestUsers() {
+    adminUserList.replaceChildren();
+    testUsers.forEach(user => {
+        const item = document.createElement('li');
+        item.textContent = `${user.name} — testaccount`;
+        adminUserList.appendChild(item);
+    });
+}
+
 function makeChangeListItem(change) {
     const item = document.createElement('li');
     const title = document.createElement('h3');
@@ -783,12 +845,14 @@ function showNewChanges(changes) {
 
 async function acknowledgeNewChanges() {
     acknowledgeChangesButton.disabled = true;
-    newChangesStatus.textContent = 'Wordt opgeslagen…';
+    newChangesStatus.textContent = isTestEnvironment ? 'Testmelding sluiten…' : 'Wordt opgeslagen…';
     try {
-        await apiRequest('/api/changes/read', {
-            method: 'POST',
-            body: JSON.stringify({ changes: unreadChanges })
-        });
+        if (!isTestEnvironment) {
+            await apiRequest('/api/changes/read', {
+                method: 'POST',
+                body: JSON.stringify({ changes: unreadChanges })
+            });
+        }
         const acknowledgedRevisions = new Map(unreadChanges.map(change => [change.id, change.revision]));
         changeLog = changeLog.map(change => acknowledgedRevisions.get(change.id) === change.revision
             ? { ...change, seen: true }
@@ -816,9 +880,13 @@ async function showDiaryApp(name) {
     logoutButton.hidden = false;
     adminPanel.hidden = sessionRole !== 'admin';
     changeLogForm.hidden = sessionRole !== 'admin';
-    document.getElementById('account-name').textContent = name || '';
+    currentAccountName = name || '';
+    document.getElementById('account-name').textContent = currentAccountName;
+    accountDisplayName.textContent = currentAccountName;
+    accountStorageRow.hidden = !isTestEnvironment;
+    updateAccountSummary();
     document.getElementById('greeting').textContent = greetingForTime();
-    document.getElementById('greeting-name').textContent = name || '';
+    document.getElementById('greeting-name').textContent = currentAccountName;
     if (appStarted) return;
     appStarted = true;
     if (isTestEnvironment) {
@@ -831,16 +899,22 @@ async function showDiaryApp(name) {
         document.getElementById('storage-status').textContent =
             'Testmodus — vernieuwen of sluiten wist alle ingevoerde gegevens.';
         document.getElementById('open-document-button').hidden = true;
-        logoutButton.hidden = false;
-        logoutButton.textContent = 'Terug naar inlogscherm';
-        adminPanel.hidden = true;
-        changeLogForm.hidden = true;
-        changeLogStatus.textContent = 'Veranderingen zijn alleen beschikbaar in de liveversie.';
+        logoutButton.hidden = true;
+        adminPanel.hidden = false;
+        changeLogForm.hidden = false;
+        document.getElementById('admin-description').textContent =
+            'Lokale simulatie: testgebruikers en codes zijn tijdelijk en geven geen echte toegang.';
+        generatedCodePanel.querySelector('strong').textContent = 'Tijdelijke testcode';
+        renderTestUsers();
+        renderChangeLog();
+        changeLogStatus.textContent =
+            'Testupdates blijven tijdelijk. Publiceren opent direct de melding in de app.';
         installScreen.hidden = true;
         diaryApp.hidden = false;
         document.getElementById('diary-tab').hidden = false;
         activatePageTab(document.getElementById('diary-tab'));
         await startApp();
+        updateAccountSummary();
         return;
     }
     if (sessionRole === 'admin') {
@@ -867,6 +941,7 @@ async function showDiaryApp(name) {
     authStatus.textContent = '';
     try {
         await startApp();
+        updateAccountSummary();
     } catch (error) {
         setLoginLoading(false);
         appStarted = false;
@@ -902,6 +977,21 @@ document.getElementById('create-user-form').addEventListener('submit', async eve
     adminStatus.textContent = 'Gebruiker wordt aangemaakt…';
     generatedCodePanel.hidden = true;
     try {
+        if (isTestEnvironment) {
+            const name = nameInput.value.trim();
+            if (!name) {
+                adminStatus.textContent = 'Vul een naam in voor de testgebruiker.';
+                return;
+            }
+            const number = nextTestUserNumber++;
+            testUsers.push({ id: `test-user-${number}`, name });
+            generatedUserCode.textContent = `TEST-GEBRUIKER-${number}`;
+            generatedCodePanel.hidden = false;
+            nameInput.value = '';
+            adminStatus.textContent = 'Testgebruiker aangemaakt. Dit account is alleen tijdelijk zichtbaar.';
+            renderTestUsers();
+            return;
+        }
         const result = await apiRequest('/api/admin/users', {
             method: 'POST',
             body: JSON.stringify({ name: nameInput.value })
@@ -921,20 +1011,35 @@ document.getElementById('create-user-form').addEventListener('submit', async eve
 
 changeLogForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (isTestEnvironment || sessionRole !== 'admin') return;
+    if (!isTestEnvironment && sessionRole !== 'admin') return;
     const titleInput = document.getElementById('change-title');
     const messageInput = document.getElementById('change-message');
     const button = changeLogForm.querySelector('button[type="submit"]');
     button.disabled = true;
     changeLogStatus.textContent = 'Verandering wordt gepubliceerd…';
     try {
-        await apiRequest('/api/changes', {
-            method: 'POST',
-            body: JSON.stringify({ title: titleInput.value, message: messageInput.value })
-        });
+        if (isTestEnvironment) {
+            const change = {
+                id: `test-change-${nextTestChangeNumber++}`,
+                title: titleInput.value.trim(),
+                message: messageInput.value.trim(),
+                created_at: new Date().toISOString(),
+                revision: 1,
+                seen: false
+            };
+            changeLog.unshift(change);
+            renderChangeLog();
+            changeLogStatus.textContent = 'Testverandering gepubliceerd; de melding is geopend.';
+            showNewChanges([change]);
+        } else {
+            await apiRequest('/api/changes', {
+                method: 'POST',
+                body: JSON.stringify({ title: titleInput.value, message: messageInput.value })
+            });
+            await loadChangeLog();
+            changeLogStatus.textContent = 'Verandering gepubliceerd.';
+        }
         changeLogForm.reset();
-        await loadChangeLog();
-        changeLogStatus.textContent = 'Verandering gepubliceerd.';
     } catch (error) {
         changeLogStatus.textContent = `Verandering publiceren mislukt: ${error.message}`;
         console.error('De changelog kon niet worden bijgewerkt.', error);
@@ -1076,8 +1181,14 @@ async function resumeSession() {
 }
 
 if (isTestEnvironment) {
-    document.getElementById('auth-help').textContent =
-        'Testmodus: vul een willekeurige code in om door te gaan. Er wordt niets opgeslagen.';
+    sessionRole = 'test';
+    showDiaryApp('Testgebruiker').catch(error => {
+        appStarted = false;
+        diaryApp.hidden = true;
+        installScreen.hidden = false;
+        authStatus.textContent = `Het dagboek kon niet worden geladen. ${error.message}`;
+        console.error('De lokale testomgeving kon niet worden gestart.', error);
+    });
 } else {
     resumeSession();
 }
