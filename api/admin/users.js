@@ -5,6 +5,7 @@ const {
     randomBytes,
     readBody,
     respondError,
+    sameSecret,
     send,
     verify
 } = require('../../lib/backend');
@@ -53,12 +54,43 @@ module.exports = async function handler(req, res) {
                 return send(res, 400, { error: 'Ongeldige gebruiker.' });
             }
             const body = readBody(req);
+            const current = await database(
+                'diary_users',
+                `id=eq.${id}&select=id,active,token_version&limit=1`
+            );
+            if (!current.length) return send(res, 404, { error: 'Gebruiker niet gevonden.' });
+            if (body.regenerateCode === true || Object.hasOwn(body, 'code')) {
+                if (!current[0].active) {
+                    return send(res, 400, { error: 'De code van een ingetrokken gebruiker kan niet worden gewijzigd.' });
+                }
+                const code = body.regenerateCode === true
+                    ? randomBytes(24).toString('base64url')
+                    : typeof body.code === 'string' ? body.code.trim() : '';
+                if (code.length < 8 || code.length > 80) {
+                    return send(res, 400, { error: 'De login code moet minimaal 8 en maximaal 80 tekens bevatten.' });
+                }
+                if (process.env.ADMIN_CODE && sameSecret(code, process.env.ADMIN_CODE)) {
+                    return send(res, 409, { error: 'De login code mag niet gelijk zijn aan de beheerderscode.' });
+                }
+                const duplicate = await database(
+                    'diary_users',
+                    `code_hash=eq.${codeHash(code)}&id=neq.${id}&select=id&limit=1`
+                );
+                if (duplicate.length) {
+                    return send(res, 409, { error: 'Deze code is al in gebruik. Kies een andere code.' });
+                }
+                const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,created_at,token_version`, {
+                    method: 'PATCH',
+                    prefer: 'return=representation',
+                    body: { code_hash: codeHash(code), token_version: current[0].token_version + 1 }
+                });
+                return send(res, 200, { user: rows[0], code });
+            }
+
             const name = typeof body.name === 'string' ? body.name.trim() : '';
             if (!name || name.length > 80) {
                 return send(res, 400, { error: 'Vul een naam in van maximaal 80 tekens.' });
             }
-            const current = await database('diary_users', `id=eq.${id}&select=id&limit=1`);
-            if (!current.length) return send(res, 404, { error: 'Gebruiker niet gevonden.' });
             const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,created_at`, {
                 method: 'PATCH',
                 prefer: 'return=representation',

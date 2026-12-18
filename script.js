@@ -55,6 +55,10 @@ const accountDisplayName = document.getElementById('account-display-name');
 const accountDayCount = document.getElementById('account-day-count');
 const generatedCodePanel = document.getElementById('generated-code-panel');
 const generatedUserCode = document.getElementById('generated-user-code');
+const generatedCodeHeading = document.getElementById('generated-code-heading');
+const personalCodeSection = document.getElementById('personal-code-section');
+const personalCodeForm = document.getElementById('personal-code-form');
+const personalCodeStatus = document.getElementById('personal-code-status');
 const accountStorageRow = document.getElementById('account-storage-row');
 const pageTabs = Array.from(document.querySelectorAll('.page-tab'));
 const pagePanels = Array.from(document.querySelectorAll('.tab-panel'));
@@ -992,6 +996,12 @@ async function loadAdminUsers() {
         renameButton.textContent = 'Naam wijzigen';
         actions.appendChild(renameButton);
         if (user.active) {
+            const codeButton = document.createElement('button');
+            codeButton.className = 'button button-secondary';
+            codeButton.type = 'button';
+            codeButton.dataset.resetUserCode = user.id;
+            codeButton.textContent = 'Login code wijzigen';
+            actions.appendChild(codeButton);
             const button = document.createElement('button');
             button.className = 'button button-secondary';
             button.type = 'button';
@@ -1160,6 +1170,7 @@ function greetingForTime() {
 async function showDiaryApp(name) {
     logoutButton.hidden = false;
     adminPanel.hidden = sessionRole !== 'admin';
+    personalCodeSection.hidden = sessionRole !== 'user';
     bugAdminPanel.hidden = !isTestEnvironment && sessionRole !== 'admin';
     changeLogForm.hidden = sessionRole !== 'admin';
     currentAccountName = name || '';
@@ -1186,7 +1197,7 @@ async function showDiaryApp(name) {
         changeLogForm.hidden = false;
         document.getElementById('admin-description').textContent =
             'Lokale simulatie: testgebruikers en codes zijn tijdelijk en geven geen echte toegang.';
-        generatedCodePanel.querySelector('strong').textContent = 'Tijdelijke testcode';
+        generatedCodeHeading.textContent = 'Tijdelijke testcode';
         renderTestUsers();
         renderChangeLog();
         renderBugReports();
@@ -1286,6 +1297,7 @@ document.getElementById('create-user-form').addEventListener('submit', async eve
             body: JSON.stringify({ name: nameInput.value })
         });
         generatedUserCode.textContent = result.code;
+        generatedCodeHeading.textContent = 'Nieuwe gebruikerscode';
         generatedCodePanel.hidden = false;
         nameInput.value = '';
         adminStatus.textContent = 'Gebruiker aangemaakt. Bewaar de code; hij wordt niet opnieuw getoond.';
@@ -1293,6 +1305,41 @@ document.getElementById('create-user-form').addEventListener('submit', async eve
     } catch (error) {
         adminStatus.textContent = `Gebruiker aanmaken mislukt: ${error.message}`;
         console.error('Gebruiker kon niet worden aangemaakt.', error);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+personalCodeForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const codeInput = document.getElementById('personal-code');
+    const confirmationInput = document.getElementById('personal-code-confirmation');
+    const button = personalCodeForm.querySelector('button[type="submit"]');
+    const code = codeInput.value.trim();
+    if (code !== confirmationInput.value.trim()) {
+        personalCodeStatus.textContent = 'De codes komen niet overeen.';
+        return;
+    }
+    if (!await saveCurrentDay()) {
+        personalCodeStatus.textContent = 'De login code kan pas worden gewijzigd als je dagboek is opgeslagen.';
+        return;
+    }
+
+    button.disabled = true;
+    personalCodeStatus.textContent = 'Login code wordt gewijzigd…';
+    try {
+        const result = await apiRequest('/api/auth/code', {
+            method: 'PATCH',
+            body: JSON.stringify({ code })
+        });
+        sessionToken = result.token;
+        localStorage.setItem(sessionStorageKey, sessionToken);
+        personalCodeForm.reset();
+        personalCodeStatus.textContent =
+            'Je persoonlijke login code is gewijzigd. Log op andere apparaten opnieuw in met deze code.';
+    } catch (error) {
+        personalCodeStatus.textContent = `Login code wijzigen mislukt: ${error.message}`;
+        console.error('Persoonlijke login code kon niet worden gewijzigd.', error);
     } finally {
         button.disabled = false;
     }
@@ -1418,6 +1465,43 @@ changeLogList.addEventListener('submit', async event => {
 acknowledgeChangesButton.addEventListener('click', acknowledgeNewChanges);
 
 adminUserList.addEventListener('click', async event => {
+    const resetCodeButton = event.target.closest('[data-reset-user-code]');
+    if (resetCodeButton) {
+        const code = window.prompt(
+            'Vul een nieuwe login code in (8 tot 80 tekens). Laat leeg voor een willekeurige code.',
+            ''
+        );
+        if (code === null) return;
+        const trimmedCode = code.trim();
+        if (trimmedCode && (trimmedCode.length < 8 || trimmedCode.length > 80)) {
+            adminStatus.textContent = 'De login code moet minimaal 8 en maximaal 80 tekens bevatten.';
+            return;
+        }
+        resetCodeButton.disabled = true;
+        try {
+            const result = await apiRequest(
+                `/api/admin/users?id=${encodeURIComponent(resetCodeButton.dataset.resetUserCode)}`,
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify(trimmedCode
+                        ? { code: trimmedCode }
+                        : { regenerateCode: true })
+                }
+            );
+            generatedUserCode.textContent = result.code;
+            generatedCodeHeading.textContent = 'Nieuwe login code';
+            generatedCodePanel.hidden = false;
+            adminStatus.textContent =
+                'Login code vernieuwd. De oude code en actieve sessies zijn ingetrokken.';
+            await loadAdminUsers();
+        } catch (error) {
+            resetCodeButton.disabled = false;
+            adminStatus.textContent = `Login code wijzigen mislukt: ${error.message}`;
+            console.error('Login code kon niet worden gewijzigd.', error);
+        }
+        return;
+    }
+
     const renameButton = event.target.closest('[data-rename-user]');
     if (renameButton) {
         const currentName = renameButton.dataset.userName;

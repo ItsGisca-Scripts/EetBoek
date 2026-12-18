@@ -217,6 +217,18 @@
                         </div>
                     </dl>
                 </section>
+                <section class="change-log-section" id="personal-code-section" aria-labelledby="personal-code-heading" hidden>
+                    <h2 id="personal-code-heading">Persoonlijke login code</h2>
+                    <p>Kies een eigen code van 8 tot 80 tekens. Je huidige code wordt hiermee vervangen.</p>
+                    <form class="auth-form" id="personal-code-form">
+                        <label for="personal-code">Nieuwe persoonlijke code</label>
+                        <input id="personal-code" type="password" autocomplete="new-password" minlength="8" maxlength="80" required>
+                        <label for="personal-code-confirmation">Herhaal de nieuwe code</label>
+                        <input id="personal-code-confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="80" required>
+                        <button class="button button-primary" type="submit">Login code wijzigen</button>
+                    </form>
+                    <p class="notification-status" id="personal-code-status" role="status"></p>
+                </section>
                 <section class="change-log-section" aria-labelledby="change-log-heading">
                     <h2 id="change-log-heading">Veranderingen</h2>
                     <p id="change-log-status" role="status">Veranderingen laden…</p>
@@ -243,14 +255,14 @@
                         <ul class="bug-report-list" id="bug-admin-list"></ul>
                     </section>
                     <h2 id="admin-heading">Gebruikers beheren</h2>
-                    <p id="admin-description">Een gebruikerscode wordt alleen direct na aanmaken getoond. Bewaar en deel de code veilig.</p>
+                    <p id="admin-description">Een gebruikerscode wordt alleen direct na aanmaken of wijzigen getoond. Bewaar en deel de code veilig.</p>
                     <form class="auth-form" id="create-user-form">
                         <label for="new-user-name">Naam van de gebruiker</label>
                         <input id="new-user-name" type="text" maxlength="80" required>
                         <button class="button button-primary" type="submit">Gebruiker aanmaken</button>
                     </form>
                     <div class="generated-code-panel" id="generated-code-panel" hidden>
-                        <strong>Nieuwe gebruikerscode</strong>
+                        <strong id="generated-code-heading">Nieuwe gebruikerscode</strong>
                         <code id="generated-user-code"></code>
                         <button class="button button-secondary" id="copy-user-code-button" type="button">Code kopiëren</button>
                     </div>
