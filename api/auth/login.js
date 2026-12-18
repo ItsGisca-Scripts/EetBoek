@@ -29,10 +29,13 @@ module.exports = async function handler(req, res) {
 
         const users = await database(
             'diary_users',
-            `code_hash=eq.${codeHash(code)}&select=id,name,active,token_version&limit=1`
+            `code_hash=eq.${codeHash(code)}&select=id,name,active,approved,token_version&limit=1`
         );
         const user = users && users[0];
         if (!user || !user.active) return send(res, 401, { error: 'Deze gebruikerscode is niet geldig of is ingetrokken.' });
+        if (!user.approved) {
+            return send(res, 403, { error: 'Je registratie wacht nog op goedkeuring van een beheerder.' });
+        }
         return send(res, 200, { token: createSession('user', user), role: 'user', name: user.name });
     } catch (error) {
         return respondError(res, error);

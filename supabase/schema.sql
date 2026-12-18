@@ -3,9 +3,22 @@ create table if not exists public.diary_users (
     name text not null check (char_length(name) between 1 and 80),
     code_hash text not null unique,
     active boolean not null default true,
+    approved boolean not null default true,
     token_version integer not null default 1,
     created_at timestamptz not null default now()
 );
+
+alter table public.diary_users
+    add column if not exists approved boolean not null default true;
+
+create table if not exists public.app_settings (
+    id integer primary key check (id = 1),
+    registration_enabled boolean not null default false
+);
+
+insert into public.app_settings (id, registration_enabled)
+values (1, false)
+on conflict (id) do nothing;
 
 create table if not exists public.diary_entries (
     user_id uuid not null references public.diary_users(id) on delete cascade,
@@ -61,15 +74,18 @@ where reads.change_id = changes.id
   and reads.seen_revision = 0;
 
 alter table public.diary_users enable row level security;
+alter table public.app_settings enable row level security;
 alter table public.diary_entries enable row level security;
 alter table public.app_changes enable row level security;
 alter table public.diary_change_reads enable row level security;
 
 revoke all on public.diary_users from anon, authenticated;
+revoke all on public.app_settings from anon, authenticated;
 revoke all on public.diary_entries from anon, authenticated;
 revoke all on public.app_changes from anon, authenticated;
 revoke all on public.diary_change_reads from anon, authenticated;
 grant all on public.diary_users to service_role;
+grant all on public.app_settings to service_role;
 grant all on public.diary_entries to service_role;
 grant all on public.app_changes to service_role;
 grant all on public.diary_change_reads to service_role;

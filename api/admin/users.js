@@ -16,7 +16,7 @@ module.exports = async function handler(req, res) {
         if (req.method === 'GET') {
             const users = await database(
                 'diary_users',
-                'select=id,name,active,created_at&order=created_at.desc'
+                'select=id,name,active,approved,created_at&order=created_at.desc'
             );
             return send(res, 200, { users });
         }
@@ -27,10 +27,10 @@ module.exports = async function handler(req, res) {
                 return send(res, 400, { error: 'Vul een naam in van maximaal 80 tekens.' });
             }
             const code = randomBytes(24).toString('base64url');
-            const rows = await database('diary_users', 'select=id,name,active,created_at', {
+            const rows = await database('diary_users', 'select=id,name,active,approved,created_at', {
                 method: 'POST',
                 prefer: 'return=representation',
-                body: { name, code_hash: codeHash(code), active: true }
+                body: { name, code_hash: codeHash(code), active: true, approved: true }
             });
             return send(res, 201, { user: rows[0], code });
         }
@@ -59,6 +59,17 @@ module.exports = async function handler(req, res) {
                 `id=eq.${id}&select=id,active,token_version&limit=1`
             );
             if (!current.length) return send(res, 404, { error: 'Gebruiker niet gevonden.' });
+            if (body.approved === true) {
+                if (!current[0].active) {
+                    return send(res, 400, { error: 'Een ingetrokken gebruiker kan niet worden goedgekeurd.' });
+                }
+                const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,approved,created_at`, {
+                    method: 'PATCH',
+                    prefer: 'return=representation',
+                    body: { approved: true, token_version: current[0].token_version + 1 }
+                });
+                return send(res, 200, { user: rows[0] });
+            }
             if (body.regenerateCode === true || Object.hasOwn(body, 'code')) {
                 if (!current[0].active) {
                     return send(res, 400, { error: 'De code van een ingetrokken gebruiker kan niet worden gewijzigd.' });
@@ -79,7 +90,7 @@ module.exports = async function handler(req, res) {
                 if (duplicate.length) {
                     return send(res, 409, { error: 'Deze code is al in gebruik. Kies een andere code.' });
                 }
-                const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,created_at,token_version`, {
+                const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,approved,created_at,token_version`, {
                     method: 'PATCH',
                     prefer: 'return=representation',
                     body: { code_hash: codeHash(code), token_version: current[0].token_version + 1 }
@@ -91,7 +102,7 @@ module.exports = async function handler(req, res) {
             if (!name || name.length > 80) {
                 return send(res, 400, { error: 'Vul een naam in van maximaal 80 tekens.' });
             }
-            const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,created_at`, {
+            const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,approved,created_at`, {
                 method: 'PATCH',
                 prefer: 'return=representation',
                 body: { name }

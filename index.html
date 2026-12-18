@@ -50,6 +50,21 @@
                 <input id="auth-password" type="password" autocomplete="current-password" required>
                 <button class="button button-primary" type="submit">Inloggen</button>
             </form>
+            <button class="button button-secondary" id="show-registration-button" type="button" hidden>
+                Account aanvragen
+            </button>
+            <form class="auth-form" id="registration-form" hidden>
+                <h2>Account aanvragen</h2>
+                <label for="registration-name">Naam</label>
+                <input id="registration-name" type="text" autocomplete="name" maxlength="80" required>
+                <label for="registration-code">Kies een login code</label>
+                <input id="registration-code" type="password" autocomplete="new-password" minlength="8" maxlength="80" required>
+                <label for="registration-code-confirmation">Herhaal de login code</label>
+                <input id="registration-code-confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="80" required>
+                <button class="button button-primary" type="submit">Registratie aanvragen</button>
+                <button class="button button-secondary" id="cancel-registration-button" type="button">Annuleren</button>
+            </form>
+            <p class="notification-status" id="registration-status" role="status"></p>
             <div class="login-loading" id="login-loading" hidden>
                 <div class="login-progress-track" role="progressbar" aria-label="Dagboek laden" aria-valuetext="Bezig met laden">
                     <span></span>
@@ -256,6 +271,15 @@
                     </section>
                     <h2 id="admin-heading">Gebruikers beheren</h2>
                     <p id="admin-description">Een gebruikerscode wordt alleen direct na aanmaken of wijzigen getoond. Bewaar en deel de code veilig.</p>
+                    <section class="registration-settings" id="registration-settings">
+                        <h3>Registratie</h3>
+                        <label for="registration-enabled">
+                            <input id="registration-enabled" type="checkbox" disabled>
+                            Nieuwe gebruikers mogen zich aanmelden
+                        </label>
+                        <p>Nieuwe accounts kunnen pas inloggen nadat je ze hieronder hebt goedgekeurd.</p>
+                        <p class="notification-status" id="registration-setting-status" role="status"></p>
+                    </section>
                     <form class="auth-form" id="create-user-form">
                         <label for="new-user-name">Naam van de gebruiker</label>
                         <input id="new-user-name" type="text" maxlength="80" required>
@@ -267,6 +291,7 @@
                         <button class="button button-secondary" id="copy-user-code-button" type="button">Code kopiëren</button>
                     </div>
                     <h3>Bestaande gebruikers</h3>
+                    <button class="button button-secondary" id="refresh-admin-users" type="button">Gebruikerslijst vernieuwen</button>
                     <ul class="admin-user-list" id="admin-user-list"></ul>
                     <p class="notification-status" id="admin-status" role="status"></p>
                 </section>

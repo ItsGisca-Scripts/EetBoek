@@ -34,11 +34,18 @@ const diaryApp = document.getElementById('diary-app');
 const authForm = document.getElementById('auth-form');
 const authPassword = document.getElementById('auth-password');
 const authStatus = document.getElementById('auth-status');
+const showRegistrationButton = document.getElementById('show-registration-button');
+const registrationForm = document.getElementById('registration-form');
+const registrationStatus = document.getElementById('registration-status');
+const registrationEnabledInput = document.getElementById('registration-enabled');
+const registrationSettingStatus = document.getElementById('registration-setting-status');
+const registrationSettingsSection = document.getElementById('registration-settings');
 const loginLoading = document.getElementById('login-loading');
 const logoutButton = document.getElementById('logout-button');
 const adminPanel = document.getElementById('admin-panel');
 const adminUserList = document.getElementById('admin-user-list');
 const adminStatus = document.getElementById('admin-status');
+const refreshAdminUsersButton = document.getElementById('refresh-admin-users');
 const bugReportForm = document.getElementById('bug-report-form');
 const bugReportStatus = document.getElementById('bug-report-status');
 const bugAdminPanel = document.getElementById('bug-admin-panel');
@@ -984,10 +991,18 @@ async function loadAdminUsers() {
     result.users.forEach(user => {
         const item = document.createElement('li');
         const details = document.createElement('span');
-        details.textContent = `${user.name}${user.active ? '' : ' — ingetrokken'}`;
+        details.textContent = `${user.name}${user.approved ? '' : ' — wacht op goedkeuring'}${user.active ? '' : ' — ingetrokken'}`;
         item.appendChild(details);
         const actions = document.createElement('div');
         actions.className = 'admin-user-actions';
+        if (user.active && !user.approved) {
+            const approveButton = document.createElement('button');
+            approveButton.className = 'button button-primary';
+            approveButton.type = 'button';
+            approveButton.dataset.approveUser = user.id;
+            approveButton.textContent = 'Goedkeuren';
+            actions.appendChild(approveButton);
+        }
         const renameButton = document.createElement('button');
         renameButton.className = 'button button-secondary';
         renameButton.type = 'button';
@@ -1012,6 +1027,29 @@ async function loadAdminUsers() {
         item.appendChild(actions);
         adminUserList.appendChild(item);
     });
+}
+
+async function loadRegistrationAvailability() {
+    const result = await apiRequest('/api/auth/register');
+    if (typeof result.enabled !== 'boolean') {
+        throw new Error('De registratie-instelling kon niet worden gelezen.');
+    }
+    setRegistrationAvailability(result.enabled);
+}
+
+function setRegistrationAvailability(enabled) {
+    showRegistrationButton.hidden = !enabled;
+    if (!enabled) registrationForm.hidden = true;
+}
+
+async function loadRegistrationSetting() {
+    registrationEnabledInput.disabled = true;
+    const result = await apiRequest('/api/admin/registration');
+    if (typeof result.enabled !== 'boolean') {
+        throw new Error('De registratie-instelling kon niet worden gelezen.');
+    }
+    registrationEnabledInput.checked = result.enabled;
+    registrationEnabledInput.disabled = false;
 }
 
 function renderTestUsers() {
@@ -1170,6 +1208,7 @@ function greetingForTime() {
 async function showDiaryApp(name) {
     logoutButton.hidden = false;
     adminPanel.hidden = sessionRole !== 'admin';
+    registrationSettingsSection.hidden = isTestEnvironment;
     personalCodeSection.hidden = sessionRole !== 'user';
     bugAdminPanel.hidden = !isTestEnvironment && sessionRole !== 'admin';
     changeLogForm.hidden = sessionRole !== 'admin';
@@ -1222,6 +1261,12 @@ async function showDiaryApp(name) {
             adminStatus.textContent = `Gebruikers laden mislukt: ${error.message}`;
         }
         try {
+            await loadRegistrationSetting();
+        } catch (error) {
+            registrationSettingStatus.textContent = `Registratie-instelling laden mislukt: ${error.message}`;
+            console.error('De registratie-instelling kon niet worden geladen.', error);
+        }
+        try {
             await loadChangeLog();
         } catch (error) {
             changeLogStatus.textContent = `Veranderingen laden mislukt: ${error.message}`;
@@ -1268,6 +1313,79 @@ if (!isTestEnvironment && 'serviceWorker' in navigator && window.isSecureContext
         console.error('De app-shell kon niet worden bijgewerkt.', error);
     });
 }
+
+showRegistrationButton.addEventListener('click', () => {
+    registrationForm.hidden = false;
+    showRegistrationButton.hidden = true;
+    registrationStatus.textContent = '';
+    document.getElementById('registration-name').focus();
+});
+
+document.getElementById('cancel-registration-button').addEventListener('click', () => {
+    registrationForm.reset();
+    registrationForm.hidden = true;
+    showRegistrationButton.hidden = false;
+    registrationStatus.textContent = '';
+});
+
+registrationForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const nameInput = document.getElementById('registration-name');
+    const codeInput = document.getElementById('registration-code');
+    const confirmationInput = document.getElementById('registration-code-confirmation');
+    const button = registrationForm.querySelector('button[type="submit"]');
+    if (codeInput.value.trim() !== confirmationInput.value.trim()) {
+        registrationStatus.textContent = 'De login codes komen niet overeen.';
+        return;
+    }
+
+    button.disabled = true;
+    registrationStatus.textContent = 'Registratie wordt verstuurd…';
+    try {
+        const result = await apiRequest('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({
+                name: nameInput.value,
+                code: codeInput.value
+            })
+        });
+        registrationForm.reset();
+        registrationForm.hidden = true;
+        showRegistrationButton.hidden = false;
+        registrationStatus.textContent = result.message;
+    } catch (error) {
+        registrationStatus.textContent = `Registreren mislukt: ${error.message}`;
+        console.error('Registratie kon niet worden verstuurd.', error);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+registrationEnabledInput.addEventListener('change', async () => {
+    const previousValue = !registrationEnabledInput.checked;
+    registrationEnabledInput.disabled = true;
+    registrationSettingStatus.textContent = 'Instelling wordt opgeslagen…';
+    try {
+        const result = await apiRequest('/api/admin/registration', {
+            method: 'PATCH',
+            body: JSON.stringify({ enabled: registrationEnabledInput.checked })
+        });
+        if (typeof result.enabled !== 'boolean') {
+            throw new Error('De registratie-instelling kon niet worden opgeslagen.');
+        }
+        registrationEnabledInput.checked = result.enabled;
+        registrationSettingStatus.textContent = result.enabled
+            ? 'Registratie staat aan.'
+            : 'Registratie staat uit.';
+        setRegistrationAvailability(result.enabled);
+    } catch (error) {
+        registrationEnabledInput.checked = previousValue;
+        registrationSettingStatus.textContent = `Instelling opslaan mislukt: ${error.message}`;
+        console.error('De registratie-instelling kon niet worden opgeslagen.', error);
+    } finally {
+        registrationEnabledInput.disabled = false;
+    }
+});
 
 document.getElementById('create-user-form').addEventListener('submit', async event => {
     event.preventDefault();
@@ -1465,6 +1583,24 @@ changeLogList.addEventListener('submit', async event => {
 acknowledgeChangesButton.addEventListener('click', acknowledgeNewChanges);
 
 adminUserList.addEventListener('click', async event => {
+    const approveButton = event.target.closest('[data-approve-user]');
+    if (approveButton) {
+        approveButton.disabled = true;
+        try {
+            await apiRequest(`/api/admin/users?id=${encodeURIComponent(approveButton.dataset.approveUser)}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ approved: true })
+            });
+            adminStatus.textContent = 'Account goedgekeurd.';
+            await loadAdminUsers();
+        } catch (error) {
+            approveButton.disabled = false;
+            adminStatus.textContent = `Account goedkeuren mislukt: ${error.message}`;
+            console.error('Account kon niet worden goedgekeurd.', error);
+        }
+        return;
+    }
+
     const resetCodeButton = event.target.closest('[data-reset-user-code]');
     if (resetCodeButton) {
         const code = window.prompt(
@@ -1567,6 +1703,21 @@ document.getElementById('copy-user-code-button').addEventListener('click', async
     }
 });
 
+document.getElementById('refresh-admin-users').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    adminStatus.textContent = 'Gebruikers worden geladen…';
+    try {
+        await loadAdminUsers();
+        adminStatus.textContent = 'Gebruikerslijst bijgewerkt.';
+    } catch (error) {
+        adminStatus.textContent = `Gebruikers laden mislukt: ${error.message}`;
+        console.error('De gebruikerslijst kon niet worden vernieuwd.', error);
+    } finally {
+        button.disabled = false;
+    }
+});
+
 async function resumeSession() {
     try {
         sessionToken = localStorage.getItem(sessionStorageKey) || '';
@@ -1594,6 +1745,9 @@ async function resumeSession() {
 
 if (isTestEnvironment) {
     sessionRole = 'test';
+    showRegistrationButton.hidden = true;
+    registrationSettingsSection.hidden = true;
+    refreshAdminUsersButton.hidden = true;
     showDiaryApp('Testgebruiker').catch(error => {
         appStarted = false;
         diaryApp.hidden = true;
@@ -1602,5 +1756,9 @@ if (isTestEnvironment) {
         console.error('De lokale testomgeving kon niet worden gestart.', error);
     });
 } else {
+    loadRegistrationAvailability().catch(error => {
+        registrationStatus.textContent = `Registratieoptie controleren mislukt: ${error.message}`;
+        console.error('De registratieoptie kon niet worden gecontroleerd.', error);
+    });
     resumeSession();
 }
