@@ -10,6 +10,171 @@
     --canvas: #f5f7f4;
 }
 
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #e8efe9;
+    --muted: #9eb0a5;
+    --green: #5ea57f;
+    --green-dark: #4b8c69;
+    --mint: #1f2e26;
+    --line: #2d3d34;
+    --paper: #17201b;
+    --canvas: #0f1512;
+}
+
+/* Formuliervelden & knoppen */
+:root[data-theme="dark"] .page-tab[aria-selected="true"],
+:root[data-theme="dark"] .auth-form input,
+:root[data-theme="dark"] .date-panel input,
+:root[data-theme="dark"] .date-controls select,
+:root[data-theme="dark"] .time-field input,
+:root[data-theme="dark"] .field input,
+:root[data-theme="dark"] .field textarea,
+:root[data-theme="dark"] .day-notes textarea,
+:root[data-theme="dark"] .change-log-form input,
+:root[data-theme="dark"] .change-log-form textarea,
+:root[data-theme="dark"] .change-log-edit-form input,
+:root[data-theme="dark"] .change-log-edit-form textarea,
+:root[data-theme="dark"] .reminder-row input[type="time"],
+:root[data-theme="dark"] .bug-report-form,
+:root[data-theme="dark"] .bug-report-form input,
+:root[data-theme="dark"] .bug-report-form textarea,
+:root[data-theme="dark"] .bug-report-list > li,
+:root[data-theme="dark"] .meal-stool-type,
+:root[data-theme="dark"] .stool-type,
+:root[data-theme="dark"] .button-secondary,
+:root[data-theme="dark"] .copy-preview textarea,
+:root[data-theme="dark"] .theme-control select {
+    background: #121a16;
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .page-tab[aria-selected="true"] {
+    background: #23332a;
+    color: var(--ink);
+    box-shadow: 0 1px 3px #00000055;
+}
+
+:root[data-theme="dark"] .button-primary {
+    color: #0b140f;
+}
+
+:root[data-theme="dark"] .button-primary:hover {
+    color: #0b140f;
+}
+
+/* Subtiele panelen & accentvlakken */
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .meal-header {
+    border-bottom-color: var(--line);
+}
+
+:root[data-theme="dark"] .install-instructions,
+:root[data-theme="dark"] .change-log-edit-form,
+:root[data-theme="dark"] .generated-code-panel,
+:root[data-theme="dark"] .bug-report-details,
+:root[data-theme="dark"] .bug-admin-section {
+    background: #1d2822;
+    border-color: var(--line);
+}
+
+:root[data-theme="dark"] .document-callout {
+    background: var(--mint);
+}
+
+:root[data-theme="dark"] .document-callout p:last-child,
+:root[data-theme="dark"] .field label,
+:root[data-theme="dark"] .field-label,
+:root[data-theme="dark"] .day-notes > label:not(.sr-only),
+:root[data-theme="dark"] .bug-report-list li > p:not(.bug-report-meta) {
+    color: #c2d1c7;
+}
+
+:root[data-theme="dark"] .bug-report-details summary,
+:root[data-theme="dark"] .bug-admin-icon {
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .bug-report-details summary::before {
+    background: #23332a;
+    color: var(--green);
+}
+
+:root[data-theme="dark"] .bug-admin-icon {
+    background: #23332a;
+}
+
+:root[data-theme="dark"] .progress-track,
+:root[data-theme="dark"] .login-progress-track {
+    background: #223028;
+}
+
+:root[data-theme="dark"] .summary-icon {
+    background: #332c19;
+    color: #e6c66a;
+}
+
+:root[data-theme="dark"] .notes-icon {
+    background: #1f2838;
+    color: #9bb1e3;
+}
+
+:root[data-theme="dark"] .stool-icon {
+    background: #2e241d;
+    color: #d1a37b;
+}
+
+:root[data-theme="dark"] .meal-stool-type:hover {
+    background: #1c2721;
+    border-color: #4f7a62;
+}
+
+:root[data-theme="dark"] .meal-stool-type.selected {
+    background: #1e3327;
+    border-color: var(--green);
+}
+
+:root[data-theme="dark"] .stool-illustration .crack {
+    stroke: #f0d7b8;
+}
+
+:root[data-theme="dark"] .test-mode-banner,
+:root[data-theme="dark"] .bug-status {
+    background: #3d3017;
+    color: #f3cc73;
+}
+
+:root[data-theme="dark"] .bug-status-fixed,
+:root[data-theme="dark"] #bug-report-status:not(:empty) {
+    background: #1c3427;
+    color: #9fd9b6;
+}
+
+:root[data-theme="dark"] .field input:focus,
+:root[data-theme="dark"] .field textarea:focus,
+:root[data-theme="dark"] .day-notes textarea:focus,
+:root[data-theme="dark"] .date-panel input:focus,
+:root[data-theme="dark"] .bug-report-form input:focus,
+:root[data-theme="dark"] .bug-report-form textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px #1e3327;
+}
+
+:root[data-theme="dark"] .changes-dialog {
+    background: var(--paper);
+    border-color: var(--line);
+    box-shadow: 0 18px 60px #00000099;
+}
+
+:root[data-theme="dark"] .changes-dialog::backdrop {
+    background: #000000aa;
+}
+
+:root[data-theme="dark"] ::placeholder {
+    color: #6f8277;
+}
+
 * {
     box-sizing: border-box;
 }
@@ -21,6 +186,8 @@ body {
     font-family: 'Segoe UI', Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
+
+
 
 button,
 input,
@@ -916,6 +1083,12 @@ h1 span {
     border-bottom: 1px solid var(--line);
 }
 
+.admin-user-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .notification-status {
     margin: 15px 0 10px;
     color: var(--green);
@@ -990,6 +1163,270 @@ h1 span {
 
 .install-help p {
     margin: 8px 0 0;
+}
+
+.bug-report-details {
+    margin-top: 20px;
+    border: 1px solid #dfe9e1;
+    border-radius: 14px;
+    padding: 0;
+    background: linear-gradient(135deg, #f8fbf8, #f1f7f2);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow: hidden;
+}
+
+.bug-report-details summary {
+    display: flex;
+    min-height: 54px;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+    color: var(--green-dark);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 750;
+    list-style: none;
+}
+
+.bug-report-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.bug-report-details summary::before {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    place-items: center;
+    border-radius: 9px;
+    background: white;
+    color: var(--green);
+    content: "🐛";
+    font-size: 15px;
+    box-shadow: 0 1px 3px #20352d12;
+}
+
+.bug-report-details summary::after {
+    margin-left: auto;
+    color: var(--muted);
+    content: "+";
+    font-size: 20px;
+    font-weight: 400;
+}
+
+.bug-report-details[open] summary::after {
+    content: "−";
+}
+
+.bug-report-details > p {
+    margin: 0 16px 14px;
+    color: var(--muted);
+}
+
+.bug-report-form {
+    display: grid;
+    gap: 9px;
+    margin: 0 16px;
+    padding: 15px;
+    border: 1px solid #e4ebe5;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.bug-report-form label {
+    margin-top: 2px;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.bug-report-form input,
+.bug-report-form textarea {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #dce5dd;
+    border-radius: 9px;
+    padding: 10px 12px;
+    background: #fcfdfc;
+    color: var(--ink);
+    font-size: 14px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.bug-report-form textarea {
+    min-height: 112px;
+    resize: vertical;
+}
+
+.bug-report-form input:focus,
+.bug-report-form textarea:focus {
+    border-color: #83a891;
+    outline: none;
+    box-shadow: 0 0 0 3px #edf5ef;
+}
+
+.bug-report-form .button {
+    justify-self: start;
+    min-height: 42px;
+    margin-top: 4px;
+    padding: 0 17px;
+    font-size: 13px;
+}
+
+.bug-report-form .button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+#bug-report-status:not(:empty) {
+    margin: 12px 16px 15px;
+    border-radius: 9px;
+    padding: 10px 12px;
+    background: #e8f3eb;
+    color: var(--green-dark);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.bug-admin-section {
+    margin-bottom: 26px;
+    border: 1px solid #e3ebe4;
+    border-radius: 14px;
+    padding: 17px;
+    background: linear-gradient(145deg, #fbfdfb, #f4f8f4);
+}
+
+.bug-admin-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.bug-admin-heading .eyebrow {
+    margin-bottom: 5px;
+    font-size: 9px;
+}
+
+.bug-admin-heading h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.bug-admin-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 12px;
+    background: #e8f1eb;
+    color: var(--green-dark);
+    font-size: 20px;
+}
+
+#bug-admin-status {
+    margin: 9px 0 14px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.bug-report-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bug-report-list > li {
+    border: 1px solid #e5ebe6;
+    border-radius: 11px;
+    padding: 13px;
+    background: white;
+    box-shadow: 0 2px 8px #20352d08;
+}
+
+.bug-report-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.bug-report-header h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.bug-status {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    padding: 4px 9px;
+    background: #fff2dd;
+    color: #805a15;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.bug-status-fixed {
+    background: #e8f3eb;
+    color: var(--green-dark);
+}
+
+.bug-report-meta,
+.bug-report-list small {
+    display: block;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.bug-report-list li > p:not(.bug-report-meta) {
+    margin: 10px 0 0;
+    color: #405349;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.bug-report-list .button {
+    min-height: 34px;
+    margin-top: 12px;
+}
+
+.bug-report-list .button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.theme-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.theme-control label {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.theme-control select {
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
 }
 
 .stool-panel {
@@ -1263,6 +1700,20 @@ footer {
     .notification-heading {
         align-items: stretch;
         flex-direction: column;
+    }
+
+    .bug-report-form {
+        margin-right: 10px;
+        margin-left: 10px;
+        padding: 12px;
+    }
+
+    .bug-report-form .button {
+        width: 100%;
+    }
+
+    .bug-admin-section {
+        padding: 13px;
     }
 
     .notification-actions {

@@ -47,7 +47,26 @@ module.exports = async function handler(req, res) {
             });
             return send(res, 200, { user: rows[0] });
         }
-        res.setHeader('Allow', 'GET, POST, DELETE');
+        if (req.method === 'PATCH') {
+            const id = typeof req.query.id === 'string' ? req.query.id : '';
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+                return send(res, 400, { error: 'Ongeldige gebruiker.' });
+            }
+            const body = readBody(req);
+            const name = typeof body.name === 'string' ? body.name.trim() : '';
+            if (!name || name.length > 80) {
+                return send(res, 400, { error: 'Vul een naam in van maximaal 80 tekens.' });
+            }
+            const current = await database('diary_users', `id=eq.${id}&select=id&limit=1`);
+            if (!current.length) return send(res, 404, { error: 'Gebruiker niet gevonden.' });
+            const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,created_at`, {
+                method: 'PATCH',
+                prefer: 'return=representation',
+                body: { name }
+            });
+            return send(res, 200, { user: rows[0] });
+        }
+        res.setHeader('Allow', 'GET, POST, PATCH, DELETE');
         return send(res, 405, { error: 'Deze methode wordt niet ondersteund.' });
     } catch (error) {
         return respondError(res, error);

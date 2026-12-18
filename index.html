@@ -11,6 +11,22 @@
     <link rel="apple-touch-icon" href="icon-180.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <title>Mijn eetdagboek</title>
+    <script>
+        (function () {
+            const key = 'eetdagboek-theme-v1';
+            let pref = 'auto';
+            try {
+                const saved = localStorage.getItem(key);
+                if (saved === 'light' || saved === 'dark' || saved === 'auto') pref = saved;
+            } catch {}
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const resolved = pref === 'auto' ? (prefersDark ? 'dark' : 'light') : pref;
+            document.documentElement.dataset.themePref = pref;
+            document.documentElement.dataset.theme = resolved;
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#0f1512' : '#f5f7f4');
+        })();
+    </script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -59,6 +75,14 @@
                 aria-controls="diary-page" aria-selected="true" tabindex="0">Dagboek</button>
             <button class="page-tab" id="reminders-tab" type="button" role="tab"
                 aria-controls="reminders-page" aria-selected="false" tabindex="-1">Profiel en informatie</button>
+                <div class="theme-control">
+                    <label for="theme-select">Weergave</label>
+                    <select id="theme-select" aria-label="Kies licht of donker thema">
+                        <option value="auto">Automatisch (systeem)</option>
+                        <option value="light">Licht</option>
+                        <option value="dark">Donker</option>
+                    </select>
+                </div>
         </nav>
 
         <div class="tab-panel" id="diary-page" role="tabpanel" aria-labelledby="diary-tab" tabindex="0">
@@ -207,6 +231,17 @@
                     </form>
                 </section>
                 <section class="admin-panel" id="admin-panel" hidden aria-labelledby="admin-heading">
+                    <section class="bug-admin-section" id="bug-admin-panel" aria-labelledby="bug-admin-heading">
+                        <div class="bug-admin-heading">
+                            <div>
+                                <p class="eyebrow">FEEDBACK VAN GEBRUIKERS</p>
+                                <h2 id="bug-admin-heading">Gemelde bugs</h2>
+                            </div>
+                            <span class="bug-admin-icon" aria-hidden="true">🐛</span>
+                        </div>
+                        <p id="bug-admin-status" role="status">Bugmeldingen laden</p>
+                        <ul class="bug-report-list" id="bug-admin-list"></ul>
+                    </section>
                     <h2 id="admin-heading">Gebruikers beheren</h2>
                     <p id="admin-description">Een gebruikerscode wordt alleen direct na aanmaken getoond. Bewaar en deel de code veilig.</p>
                     <form class="auth-form" id="create-user-form">
@@ -231,6 +266,20 @@
                         <li>Open de nieuwe eetdagboek-app vanaf je beginscherm.</li>
                     </ol>
                     <p>Je dagboekgegevens worden online bewaard. Log op een ander apparaat in met dezelfde gebruikerscode om je dagen te openen.</p>
+                </details>
+                <details class="install-help bug-report-details" id="bug-report-details">
+                    <summary>Een probleem melden</summary>
+                    <p>Ervaar je een probleem met de app? Vertel ons wat er gebeurde, dan kunnen we het onderzoeken.</p>
+                    <form class="bug-report-form" id="bug-report-form">
+                        <label for="bug-title">Korte samenvatting</label>
+                        <input id="bug-title" name="title" type="text" maxlength="120" placeholder="Bijv. Dag resetten werkt niet" required>
+
+                        <label for="bug-description">Wat ging er mis?</label>
+                        <textarea id="bug-description" name="description" rows="4" maxlength="4000" placeholder="Beschrijf wat je deed en wat er gebeurde" required></textarea>
+
+                        <button class="button button-primary" type="submit">Bug melden</button>
+                    </form>
+                    <p class="notification-status" id="bug-report-status" role="status"></p>
                 </details>
             </section>
         </div>

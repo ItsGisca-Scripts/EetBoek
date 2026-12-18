@@ -4,10 +4,7 @@ De app gebruikt Vercel voor de website en API en Supabase voor de dagboekopslag.
 
 ## Aanpassingen in deze sessie
 
-- De app opent via VS Code Live Server op `localhost` of `127.0.0.1` direct in testmodus, zonder inlogscherm.
-- De testmodus bevat voorbeeldgebruikers en voorbeeldveranderingen. Je kunt tijdelijke testgebruikers aanmaken en een testverandering publiceren; dit opent de in-app melding om die te testen.
-- Onder **Profiel en informatie → Account** zie je in zowel de testomgeving als de webversie de accountnaam en het aantal opgeslagen dagen. Testgegevens blijven alleen in het geheugen.
-- Naam wijzigen is voorlopig uitgeschakeld. De accountnaam blijft zichtbaar.
+- 
 
 ## Eenmalige installatie
 

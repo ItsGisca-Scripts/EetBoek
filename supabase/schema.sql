@@ -30,6 +30,26 @@ create table if not exists public.diary_change_reads (
     primary key (user_id, change_id)
 );
 
+create table if not exists public.bug_reports (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid references public.diary_users(id) on delete set null,
+    reporter_name text not null default '' check (char_length(reporter_name) <= 80),
+    title text not null default 'Bugmelding' check (char_length(title) between 1 and 120),
+    description text not null check (char_length(description) between 1 and 4000),
+    page_url text not null default '',
+    user_agent text not null default '',
+    status text not null default 'open' check (status in ('open', 'fixed')),
+    created_at timestamptz not null default now(),
+    fixed_at timestamptz
+);
+
+create index if not exists bug_reports_status_created_idx
+    on public.bug_reports (status, created_at desc);
+
+alter table public.bug_reports enable row level security;
+revoke all on public.bug_reports from anon, authenticated;
+grant all on public.bug_reports to service_role;
+
 alter table public.app_changes
     add column if not exists revision integer not null default 1;
 alter table public.diary_change_reads

@@ -39,6 +39,11 @@ const logoutButton = document.getElementById('logout-button');
 const adminPanel = document.getElementById('admin-panel');
 const adminUserList = document.getElementById('admin-user-list');
 const adminStatus = document.getElementById('admin-status');
+const bugReportForm = document.getElementById('bug-report-form');
+const bugReportStatus = document.getElementById('bug-report-status');
+const bugAdminPanel = document.getElementById('bug-admin-panel');
+const bugAdminList = document.getElementById('bug-admin-list');
+const bugAdminStatus = document.getElementById('bug-admin-status');
 const changeLogForm = document.getElementById('change-log-form');
 const changeLogList = document.getElementById('change-log-list');
 const changeLogStatus = document.getElementById('change-log-status');
@@ -53,6 +58,9 @@ const generatedUserCode = document.getElementById('generated-user-code');
 const accountStorageRow = document.getElementById('account-storage-row');
 const pageTabs = Array.from(document.querySelectorAll('.page-tab'));
 const pagePanels = Array.from(document.querySelectorAll('.tab-panel'));
+const themeStorageKey = 'eetdagboek-theme-v1';
+const themeSelect = document.getElementById('theme-select');
+const systemThemeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 document.querySelectorAll('.ios-install-guide').forEach(guide => {
     guide.hidden = !isIosDevice || isStandaloneApp;
 });
@@ -84,6 +92,127 @@ let testUsers = isTestEnvironment ? [
 ] : [];
 let nextTestUserNumber = testUsers.length + 1;
 let nextTestChangeNumber = 2;
+let bugReports = isTestEnvironment ? [{
+    id: 'test-bug-1',
+    reporter_name: 'Voorbeeldgebruiker',
+    title: 'Voorbeeld bug op Iphone',
+    description: 'Na het resetten krijg je een wit scherm',
+    status: 'open',
+    created_at: new Date().toISOString(),
+    fixed_at: null
+}] : [];
+let nextTestBugNumber = 2;
+
+function getSavedThemePreference() {
+    try {
+        const value = localStorage.getItem(themeStorageKey);
+        if (value === 'light' || value === 'dark' || value === 'auto') return value;
+    } catch {}
+    return 'auto';
+}
+
+function applyThemePreference(preference) {
+    const validPref = (preference === 'light' || preference === 'dark' || preference === 'auto')
+        ? preference
+        : 'auto';
+    const resolved = validPref === 'auto'
+        ? (systemThemeMedia && systemThemeMedia.matches ? 'dark' : 'light')
+        : validPref;
+
+    document.documentElement.dataset.themePref = validPref;
+    document.documentElement.dataset.theme = resolved;
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+        metaTheme.setAttribute('content', resolved === 'dark' ? '#0f1512' : '#f5f7f4');
+    }
+
+    if (themeSelect && themeSelect.value !== validPref) {
+        themeSelect.value = validPref;
+    }
+}
+
+applyThemePreference(getSavedThemePreference());
+
+themeSelect?.addEventListener('change', () => {
+    const nextPref = themeSelect.value;
+    try {
+        localStorage.setItem(themeStorageKey, nextPref);
+    } catch {}
+    applyThemePreference(nextPref);
+});
+
+systemThemeMedia?.addEventListener('change', () => {
+    if (getSavedThemePreference() === 'auto') {
+        applyThemePreference('auto');
+    }
+});
+
+function formatBugDate(isoString) {
+    return new Intl.DateTimeFormat('nl-NL', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    }).format(new Date(isoString));
+}
+
+function makeBugListItem(bug) {
+    const item = document.createElement('li');
+    item.dataset.bugId = bug.id;
+
+    const header = document.createElement('div');
+    header.className = 'bug-report-header';
+
+    const title = document.createElement('h3');
+    title.textContent = bug.title || 'Bugmelding';
+
+    const badge = document.createElement('span');
+    badge.className = `bug-status bug-status-${bug.status}`;
+    badge.textContent = bug.status === 'fixed' ? 'Gefixt' : 'Open';
+
+    header.append(title, badge);
+
+    const meta = document.createElement('p');
+    meta.className = 'bug-report-meta';
+    const reporter = bug.reporter_name ? `Door ${bug.reporter_name} · ` : '';
+    meta.textContent = `${reporter}${formatBugDate(bug.created_at)}`;
+
+    const description = document.createElement('p');
+    description.textContent = bug.description;
+
+    item.append(header, meta, description);
+
+    if (bug.status !== 'fixed') {
+        const button = document.createElement('button');
+        button.className = 'button button-primary';
+        button.type = 'button';
+        button.dataset.fixBug = bug.id;
+        button.textContent = 'Gefixt';
+        item.appendChild(button);
+    } else if (bug.fixed_at) {
+        const fixedMeta = document.createElement('small');
+        fixedMeta.textContent = `Opgelost op ${formatBugDate(bug.fixed_at)}`;
+        item.appendChild(fixedMeta);
+    }
+
+    return item;
+}
+
+function renderBugReports() {
+    if (!bugAdminList || !bugAdminStatus) return;
+    bugAdminList.replaceChildren();
+    const sorted = [...bugReports].sort((a, b) => {
+        if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
+        return new Date(b.created_at) - new Date(a.created_at);
+    });
+    sorted.forEach(bug => bugAdminList.appendChild(makeBugListItem(bug)));
+    const openCount = sorted.filter(bug => bug.status !== 'fixed').length;
+    bugAdminStatus.textContent = sorted.length
+        ? `${openCount} openstaand, ${sorted.length - openCount} opgelost.`
+        : 'Er zijn nog geen bugs gemeld.';
+}
 
 function setLoginLoading(loading) {
     loginLoading.hidden = !loading;
@@ -145,6 +274,13 @@ function blankDay() {
         };
     });
     return { meals, notes: '', stoolType: null };
+}
+
+async function loadBugReports() {
+    const result = await apiRequest('/api/bugs');
+    if (!Array.isArray(result.bugs)) throw new Error('De bugmeldingen konden niet worden gelezen.');
+    bugReports = result.bugs;
+    renderBugReports();
 }
 
 async function apiRequest(path, options = {}) {
@@ -293,20 +429,36 @@ function collectDay() {
 function queueSave(date, day) {
     const revision = ++saveRevision;
     saveError = null;
+    const normalizedDay = day ? normalizeDay(day) : null;
+    const shouldDelete = isDayEmpty(normalizedDay);
+
     if (isTestEnvironment) {
-        savedDays[date] = day;
+        setSavedDayOrDelete(date, normalizedDay);
         saveStatus.textContent = 'Testmodus — niet opgeslagen';
         refreshHistory();
         return Promise.resolve(true);
     }
+
     saveQueue = saveQueue.then(async () => {
-        await apiRequest('/api/days', {
-            method: 'POST',
-            body: JSON.stringify({ entries: [{ date, data: day }] })
-        });
-        savedDays[date] = day;
+        if (shouldDelete) {
+            // Pas aan als je backend een aparte DELETE-route heeft, bijv. /api/days/${date}
+            await apiRequest('/api/days', {
+                method: 'POST',
+                body: JSON.stringify({ entries: [{ date, data: null, delete: true }] })
+            });
+            delete savedDays[date];
+        } else {
+            await apiRequest('/api/days', {
+                method: 'POST',
+                body: JSON.stringify({ entries: [{ date, data: normalizedDay }] })
+            });
+            savedDays[date] = normalizedDay;
+        }
+
         if (revision === saveRevision && activeDate === date) {
-            saveStatus.textContent = 'Opgeslagen in de cloud';
+            saveStatus.textContent = shouldDelete
+                ? 'Lege dag niet opgeslagen'
+                : 'Opgeslagen in de cloud';
             saveStatus.title = '';
             refreshHistory();
         }
@@ -329,7 +481,8 @@ function scheduleSave() {
         saveStatus.textContent = 'Kies een geldige datum';
         return;
     }
-    savedDays[date] = activeDay;
+    const isEmpty = isDayEmpty(activeDay);
+    setSavedDayOrDelete(date, activeDay);
     if (isTestEnvironment) {
         pendingSave = null;
         window.clearTimeout(pendingSaveTimer);
@@ -366,7 +519,7 @@ async function flushSave() {
 async function saveCurrentDay() {
     if (!activeDate) return true;
     activeDay = collectDay();
-    savedDays[activeDate] = activeDay;
+    setSavedDayOrDelete(activeDate, activeDay);
     if (isTestEnvironment) return true;
     pendingSave = { date: activeDate, day: activeDay };
     return flushSave();
@@ -451,17 +604,44 @@ async function createDay() {
         }
         activeDay = blankDay();
         activeDate = date;
-        savedDays[date] = activeDay;
+        delete savedDays[date];
         render();
-        saveStatus.textContent = 'Dag wordt opgeslagen…';
+        saveStatus.textContent = 'Nieuwe lege dag - nog niet opgeslagen';
         saveStatus.title = '';
         refreshHistory();
-        await queueSave(date, activeDay);
     } catch (error) {
         saveStatus.textContent = 'Dag aanmaken mislukt';
         saveStatus.title = error.message;
         console.error('Eetdagboek kon niet worden aangemaakt.', error);
     }
+}
+
+function isDayEmpty(day) {
+    if (!day || typeof day !== 'object') return true;
+    const normalized = normalizeDay(day);
+    const hasMealContent = moments.some(moment => {
+        const meal = normalized.meals[moment.id];
+        return Boolean(
+            meal.time.trim() ||
+            meal.food.trim() ||
+            meal.drink.trim() ||
+            meal.details.trim() ||
+            meal.movement.trim() ||
+            meal.symptoms.trim() ||
+            meal.symptomScore.trim() ||
+            meal.stoolType !== null
+        );
+    });
+    return !hasMealContent && !normalized.notes.trim() && normalized.stoolType === null;
+}
+
+function setSavedDayOrDelete(date, day) {
+    if (isDayEmpty(day)) {
+        delete savedDays[date];
+        return null;
+    }
+    savedDays[date] = day;
+    return day;
 }
 
 async function resetDay() {
@@ -628,6 +808,83 @@ pageTabs.forEach(tab => {
         nextTab.focus();
     });
 });
+bugReportForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const titleInput = document.getElementById('bug-title');
+    const descriptionInput = document.getElementById('bug-description');
+    const button = bugReportForm.querySelector('button[type="submit"]');
+    const title = titleInput.value.trim();
+    const description = descriptionInput.value.trim();
+    if (!title || !description) {
+        bugReportStatus.textContent = 'Vul een korte samenvatting en beschrijving in.';
+        (!title ? titleInput : descriptionInput).focus();
+        return;
+    }
+
+    button.disabled = true;
+    bugReportStatus.textContent = 'Bug wordt verstuurd…';
+    try {
+        if (isTestEnvironment) {
+            bugReports.unshift({
+                id: `test-bug-${nextTestBugNumber++}`,
+                reporter_name: currentAccountName || 'Testgebruiker',
+                title,
+                description,
+                status: 'open',
+                created_at: new Date().toISOString(),
+                fixed_at: null
+            });
+            renderBugReports();
+            bugReportStatus.textContent = 'Testbug gemeld (alleen zichtbaar in deze sessie).';
+        } else {
+            await apiRequest('/api/bugs', {
+                method: 'POST',
+                body: JSON.stringify({
+                    title,
+                    description,
+                    pageUrl: `${location.origin}${location.pathname}`,
+                    userAgent: navigator.userAgent
+                })
+            });
+            bugReportStatus.textContent = 'Bedankt! Je melding staat nu bij de beheerder.';
+            if (sessionRole === 'admin') await loadBugReports();
+        }
+        bugReportForm.reset();
+    } catch (error) {
+        bugReportStatus.textContent = `Melden mislukt: ${error.message}`;
+        console.error('Bug kon niet worden gemeld.', error);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+bugAdminList?.addEventListener('click', async event => {
+    const button = event.target.closest('[data-fix-bug]');
+    if (!button) return;
+    const bugId = button.dataset.fixBug;
+    button.disabled = true;
+    bugAdminStatus.textContent = 'Bug wordt als gefixt gemarkeerd…';
+    try {
+        if (isTestEnvironment) {
+            bugReports = bugReports.map(bug => bug.id === bugId
+                ? { ...bug, status: 'fixed', fixed_at: new Date().toISOString() }
+                : bug);
+            renderBugReports();
+            bugAdminStatus.textContent = 'Gemarkeerd als gefixt (testmodus).';
+            return;
+        }
+        await apiRequest(`/api/bugs?id=${encodeURIComponent(bugId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'fixed' })
+        });
+        await loadBugReports();
+        bugAdminStatus.textContent = 'Bug gemarkeerd als gefixt.';
+    } catch (error) {
+        button.disabled = false;
+        bugAdminStatus.textContent = `Bijwerken mislukt: ${error.message}`;
+        console.error('Bug kon niet als gefixt worden gemarkeerd.', error);
+    }
+});
 authForm.addEventListener('submit', async event => {
     event.preventDefault();
     authStatus.textContent = '';
@@ -702,7 +959,10 @@ async function startApp() {
         const result = await apiRequest('/api/days');
         savedDays = {};
         result.entries.forEach(entry => {
-            savedDays[entry.date] = normalizeDay(entry.data);
+            const normalized = normalizeDay(entry.data);
+            if (!isDayEmpty(normalized)) {
+                savedDays[entry.date] = normalized;
+            }
         });
         await loadDay(dateInput.value);
         refreshHistory();
@@ -722,14 +982,24 @@ async function loadAdminUsers() {
         const details = document.createElement('span');
         details.textContent = `${user.name}${user.active ? '' : ' — ingetrokken'}`;
         item.appendChild(details);
+        const actions = document.createElement('div');
+        actions.className = 'admin-user-actions';
+        const renameButton = document.createElement('button');
+        renameButton.className = 'button button-secondary';
+        renameButton.type = 'button';
+        renameButton.dataset.renameUser = user.id;
+        renameButton.dataset.userName = user.name;
+        renameButton.textContent = 'Naam wijzigen';
+        actions.appendChild(renameButton);
         if (user.active) {
             const button = document.createElement('button');
             button.className = 'button button-secondary';
             button.type = 'button';
             button.dataset.revokeUser = user.id;
             button.textContent = 'Intrekken';
-            item.appendChild(button);
+            actions.appendChild(button);
         }
+        item.appendChild(actions);
         adminUserList.appendChild(item);
     });
 }
@@ -738,7 +1008,18 @@ function renderTestUsers() {
     adminUserList.replaceChildren();
     testUsers.forEach(user => {
         const item = document.createElement('li');
-        item.textContent = `${user.name} — testaccount`;
+        const details = document.createElement('span');
+        details.textContent = `${user.name} — testaccount`;
+        const actions = document.createElement('div');
+        actions.className = 'admin-user-actions';
+        const renameButton = document.createElement('button');
+        renameButton.className = 'button button-secondary';
+        renameButton.type = 'button';
+        renameButton.dataset.renameUser = user.id;
+        renameButton.dataset.userName = user.name;
+        renameButton.textContent = 'Naam wijzigen';
+        actions.appendChild(renameButton);
+        item.append(details, actions);
         adminUserList.appendChild(item);
     });
 }
@@ -879,6 +1160,7 @@ function greetingForTime() {
 async function showDiaryApp(name) {
     logoutButton.hidden = false;
     adminPanel.hidden = sessionRole !== 'admin';
+    bugAdminPanel.hidden = !isTestEnvironment && sessionRole !== 'admin';
     changeLogForm.hidden = sessionRole !== 'admin';
     currentAccountName = name || '';
     document.getElementById('account-name').textContent = currentAccountName;
@@ -907,6 +1189,7 @@ async function showDiaryApp(name) {
         generatedCodePanel.querySelector('strong').textContent = 'Tijdelijke testcode';
         renderTestUsers();
         renderChangeLog();
+        renderBugReports();
         changeLogStatus.textContent =
             'Testupdates blijven tijdelijk. Publiceren opent direct de melding in de app.';
         installScreen.hidden = true;
@@ -932,6 +1215,12 @@ async function showDiaryApp(name) {
         } catch (error) {
             changeLogStatus.textContent = `Veranderingen laden mislukt: ${error.message}`;
             console.error('De changelog kon niet worden geladen.', error);
+        }
+        try {
+            await loadBugReports();
+        } catch (error) {
+            bugAdminStatus.textContent = `Bugmeldingen laden mislukt: ${error.message}`;
+            console.error('De bugmeldingen konden niet worden geladen.', error);
         }
         return;
     }
@@ -1129,6 +1418,45 @@ changeLogList.addEventListener('submit', async event => {
 acknowledgeChangesButton.addEventListener('click', acknowledgeNewChanges);
 
 adminUserList.addEventListener('click', async event => {
+    const renameButton = event.target.closest('[data-rename-user]');
+    if (renameButton) {
+        const currentName = renameButton.dataset.userName;
+        const name = window.prompt('Nieuwe naam', currentName);
+        if (name === null) return;
+        const trimmedName = name.trim();
+        if (!trimmedName) {
+            adminStatus.textContent = 'Vul een naam in van maximaal 80 tekens.';
+            return;
+        }
+        if (trimmedName.length > 80) {
+            adminStatus.textContent = 'De naam mag maximaal 80 tekens bevatten.';
+            return;
+        }
+        if (trimmedName === currentName) return;
+        renameButton.disabled = true;
+        try {
+            if (isTestEnvironment) {
+                testUsers = testUsers.map(user =>
+                    user.id === renameButton.dataset.renameUser ? { ...user, name: trimmedName } : user
+                );
+                renderTestUsers();
+                adminStatus.textContent = 'Naam gewijzigd (testmodus).';
+                return;
+            }
+            await apiRequest(`/api/admin/users?id=${encodeURIComponent(renameButton.dataset.renameUser)}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ name: trimmedName })
+            });
+            adminStatus.textContent = 'Naam gewijzigd.';
+            await loadAdminUsers();
+        } catch (error) {
+            renameButton.disabled = false;
+            adminStatus.textContent = `Naam wijzigen mislukt: ${error.message}`;
+            console.error('Gebruikersnaam kon niet worden gewijzigd.', error);
+        }
+        return;
+    }
+
     const button = event.target.closest('[data-revoke-user]');
     if (!button || !window.confirm('Wil je deze gebruiker intrekken? De toegang tot diens dagboek wordt direct geblokkeerd.')) return;
     button.disabled = true;
