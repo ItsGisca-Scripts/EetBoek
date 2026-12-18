@@ -1039,7 +1039,10 @@ async function loadRegistrationAvailability() {
 
 function setRegistrationAvailability(enabled) {
     showRegistrationButton.hidden = !enabled;
-    if (!enabled) registrationForm.hidden = true;
+    if (!enabled) {
+        registrationForm.hidden = true;
+        authForm.hidden = false;
+    }
 }
 
 async function loadRegistrationSetting() {
@@ -1315,6 +1318,7 @@ if (!isTestEnvironment && 'serviceWorker' in navigator && window.isSecureContext
 }
 
 showRegistrationButton.addEventListener('click', () => {
+    authForm.hidden = true;
     registrationForm.hidden = false;
     showRegistrationButton.hidden = true;
     registrationStatus.textContent = '';
@@ -1324,6 +1328,7 @@ showRegistrationButton.addEventListener('click', () => {
 document.getElementById('cancel-registration-button').addEventListener('click', () => {
     registrationForm.reset();
     registrationForm.hidden = true;
+    authForm.hidden = false;
     showRegistrationButton.hidden = false;
     registrationStatus.textContent = '';
 });
@@ -1351,6 +1356,7 @@ registrationForm.addEventListener('submit', async event => {
         });
         registrationForm.reset();
         registrationForm.hidden = true;
+        authForm.hidden = false;
         showRegistrationButton.hidden = false;
         registrationStatus.textContent = result.message;
     } catch (error) {

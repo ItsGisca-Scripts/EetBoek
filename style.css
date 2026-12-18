@@ -262,6 +262,10 @@ textarea {
     margin-top: 20px;
 }
 
+.auth-form[hidden] {
+    display: none;
+}
+
 .auth-form label {
     font-size: 13px;
     font-weight: 700;
@@ -1542,6 +1546,13 @@ h1 span {
     border-color: #d3ded5;
     background: white;
     color: var(--ink);
+}
+
+.registration-entry-button {
+    min-height: 30px;
+    margin-top: 12px;
+    padding: 0 10px;
+    font-size: 10px;
 }
 
 footer {
