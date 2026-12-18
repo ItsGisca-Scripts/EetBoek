@@ -1,4 +1,4 @@
-const CACHE_NAME = 'eetdagboek-shell-v11';
+const CACHE_NAME = 'eetdagboek-shell-v13';
 const APP_FILES = [
     '',
     'index.html',

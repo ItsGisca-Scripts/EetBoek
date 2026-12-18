@@ -39,8 +39,22 @@ module.exports = async function handler(req, res) {
             if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
                 return send(res, 400, { error: 'Ongeldige gebruiker.' });
             }
-            const current = await database('diary_users', `id=eq.${id}&select=id,token_version&limit=1`);
+            const current = await database('diary_users', `id=eq.${id}&select=id,active,token_version&limit=1`);
             if (!current.length) return send(res, 404, { error: 'Gebruiker niet gevonden.' });
+            if (req.query.permanent === 'true') {
+                if (current[0].active) {
+                    return send(res, 409, { error: 'Trek de gebruiker eerst in voordat je deze definitief verwijdert.' });
+                }
+                const deleted = await database(
+                    'diary_users',
+                    `id=eq.${id}&active=eq.false&select=id`,
+                    { method: 'DELETE', prefer: 'return=representation' }
+                );
+                if (!deleted.length) {
+                    return send(res, 409, { error: 'De gebruiker is niet meer ingetrokken en kan niet worden verwijderd.' });
+                }
+                return send(res, 200, { deleted: true });
+            }
             const rows = await database('diary_users', `id=eq.${id}&select=id,name,active,created_at`, {
                 method: 'PATCH',
                 prefer: 'return=representation',

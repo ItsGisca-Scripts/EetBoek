@@ -1023,6 +1023,14 @@ async function loadAdminUsers() {
             button.dataset.revokeUser = user.id;
             button.textContent = 'Intrekken';
             actions.appendChild(button);
+        } else {
+            const deleteButton = document.createElement('button');
+            deleteButton.className = 'button button-secondary';
+            deleteButton.type = 'button';
+            deleteButton.dataset.deleteUser = user.id;
+            deleteButton.dataset.userName = user.name;
+            deleteButton.textContent = 'Verwijderen';
+            actions.appendChild(deleteButton);
         }
         item.appendChild(actions);
         adminUserList.appendChild(item);
@@ -1589,6 +1597,28 @@ changeLogList.addEventListener('submit', async event => {
 acknowledgeChangesButton.addEventListener('click', acknowledgeNewChanges);
 
 adminUserList.addEventListener('click', async event => {
+    const deleteButton = event.target.closest('[data-delete-user]');
+    if (deleteButton) {
+        const name = deleteButton.dataset.userName;
+        if (!window.confirm(
+            `Wil je ${name} definitief verwijderen? Het dagboek van deze gebruiker wordt ook verwijderd. Dit kan niet ongedaan worden gemaakt.`
+        )) return;
+        deleteButton.disabled = true;
+        try {
+            await apiRequest(
+                `/api/admin/users?id=${encodeURIComponent(deleteButton.dataset.deleteUser)}&permanent=true`,
+                { method: 'DELETE' }
+            );
+            adminStatus.textContent = `Gebruiker ${name} en het dagboek zijn definitief verwijderd.`;
+            await loadAdminUsers();
+        } catch (error) {
+            deleteButton.disabled = false;
+            adminStatus.textContent = `Gebruiker verwijderen mislukt: ${error.message}`;
+            console.error('De ingetrokken gebruiker kon niet worden verwijderd.', error);
+        }
+        return;
+    }
+
     const approveButton = event.target.closest('[data-approve-user]');
     if (approveButton) {
         approveButton.disabled = true;
